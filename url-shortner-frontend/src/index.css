@@ -1,0 +1,31 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap');
+@import "tailwindcss";
+
+@theme {
+  --color-brand-green-dark: #14532d; /* Dark Forest Green for header */
+  --color-brand-green: #15803d;      /* Main Forest Green for button/accents */
+  --color-brand-green-hover: #166534;
+  --color-brand-green-light: #f0fdf4;
+  --color-brand-orange: #f97316;     /* Orange pencil / highlights */
+  --font-sans: 'Outfit', 'Inter', sans-serif;
+}
+
+body {
+  font-family: var(--font-sans);
+  background-color: #f8fafc;
+  color: #0f172a;
+  min-height: 100vh;
+  margin: 0;
+}
+
+#root {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  width: 100%;
+}
+
+/* Base custom styles to style transitions */
+.transition-all-custom {
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}

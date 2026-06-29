@@ -1,0 +1,16 @@
+# Backend
+url-shortener-api/node_modules/
+url-shortener-api/dist/
+url-shortener-api/.env
+
+# Frontend
+url-shortner-frontend/node_modules/
+url-shortner-frontend/dist/
+url-shortner-frontend/.env
+
+# Common
+.vscode/
+.idea/
+*.log
+.DS_Store
+Thumbs.db
