@@ -1,5 +1,5 @@
-import { CACHE_TTL } from "../utils/constants.ts";
-import { redisClient } from "./redis.ts";
+import { CACHE_TTL } from "../utils/constants.js";
+import { redisClient } from "./redis.js";
 
 
 export const getCachedUrl = async (shortCode: string) => {

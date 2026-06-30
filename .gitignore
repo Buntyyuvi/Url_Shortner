@@ -14,3 +14,9 @@ url-shortner-frontend/.env
 *.log
 .DS_Store
 Thumbs.db
+
+
+# SSL Certificates
+nginx/ssl/*.key
+nginx/ssl/*.crt
+nginx/ssl/*.pem

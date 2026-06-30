@@ -1,6 +1,6 @@
 import type { Request, Response } from "express";
-import { createShortUrl, getOriginalUrl, getUrlStats, getAllUrl, updateUrl, deleteUrl } from "../service/url.service.ts";
-import { createUrlSchema } from "../validations/url.validation.ts";
+import { createShortUrl, getOriginalUrl, getUrlStats, getAllUrl, updateUrl, deleteUrl } from "../service/url.service.js";
+import { createUrlSchema } from "../validations/url.validation.js";
 
 
 

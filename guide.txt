@@ -1,0 +1,241 @@
+================================================================================
+  SnapLink - URL Shortener
+  Setup & Usage Guide
+================================================================================
+
+Prerequisites:
+  - Node.js 20+
+  - npm
+  - MongoDB (local or Atlas)
+  - Redis (local or cloud)
+  - Docker & Docker Compose (for containerized runs)
+  - OpenSSL (for SSL cert generation)
+  - A Clerk account (https://clerk.com) for authentication
+
+================================================================================
+  1. ENVIRONMENT VARIABLES
+================================================================================
+
+Backend (url-shortener-api/.env):
+  MONGO_URL               MongoDB connection string
+  PORT                    Server port (default: 5000)
+  REDIS_URL               Redis connection string
+  JWT_SECRET              Secret for signing JWT tokens
+  CLERK_PUBLISHABLE_KEY   Clerk publishable key
+  CLERK_SECRET_KEY        Clerk secret key
+  CLERK_JWT_PUBLIC_KEY    Clerk JWT public key for verifying tokens
+  CORS_ORIGINS            Comma-separated allowed origins (default: http://localhost:5173,http://localhost:5174)
+
+Backend Docker (url-shortener-api/.env.docker):
+  Same as above, but MONGO_URL and REDIS_URL are omitted
+  (they are overridden via docker-compose.yml environment variables)
+
+Frontend (url-shortner-frontend/.env):
+  VITE_API_BASE_URL        Base URL for the backend API (e.g. http://localhost:5000 or https://snaplink.local)
+  VITE_CLERK_PUBLISHABLE_KEY  Clerk publishable key
+
+
+================================================================================
+  2. RUNNING IN DEVELOPMENT (WITHOUT DOCKER)
+================================================================================
+
+  Terminal 1 - Backend:
+    cd url-shortener-api
+    npm install
+    npm run dev
+
+    Starts on http://localhost:5000 with hot reload (ts-node-dev).
+
+  Terminal 2 - Frontend:
+    cd url-shortner-frontend
+    npm install
+    npm run dev
+
+    Starts on http://localhost:5173 (Vite dev server).
+
+  Ensure MongoDB and Redis are running locally (or use cloud URLs in .env).
+
+
+================================================================================
+  3. RUNNING IN DEVELOPMENT (WITH DOCKER)
+================================================================================
+
+  From the project root:
+
+    docker compose -f docker-compose.dev.yml up --build
+
+  This starts:
+    - Express API (port 5000) with hot-reload volume mount
+    - MongoDB (port 27017)
+    - Redis (port 6379)
+    - Nginx reverse proxy (port 80)
+
+  Then run the frontend separately:
+    cd url-shortner-frontend
+    npm run dev
+
+  Access the API via http://localhost (through Nginx) or http://localhost:5000 (direct).
+  Access the frontend at http://localhost:5173.
+
+
+================================================================================
+  4. RUNNING IN PRODUCTION (WITH DOCKER)
+================================================================================
+
+  4a. Generate SSL certificates (first time only):
+
+    mkdir -p nginx/ssl
+    openssl req -x509 -nodes -days 365 -newkey rsa:2048 \
+      -keyout nginx/ssl/snaplink.key \
+      -out nginx/ssl/snaplink.crt \
+      -subj "/CN=localhost/OU=SnapLink/O=Development/L=Local/ST=State/C=US" \
+      -addext "subjectAltName=DNS:localhost,DNS:snaplink.local"
+
+    For production, replace these with real certificates from a CA (see section 7).
+
+  4b. Build and start:
+
+    docker compose up --build
+
+  This starts:
+    - Express API instance 1 (snaplink-express-1, no exposed port)
+    - Express API instance 2 (snaplink-express-2, no exposed port)
+    - MongoDB (snaplink-mongo, no exposed port)
+    - Redis (snaplink-redis, no exposed port)
+    - Nginx (snaplink-nginx, ports 80 and 443)
+
+  Nginx load-balances across both Express instances using least_conn strategy.
+  HTTP on port 80 redirects to HTTPS on port 443.
+
+  To stop:   docker compose down
+  To remove volumes:   docker compose down -v
+
+
+================================================================================
+  5. TESTING THE API
+================================================================================
+
+  Via Nginx (production):
+    curl -k https://localhost/api/url/health
+    curl -k -X POST https://localhost/api/auth/signup \
+      -H "Content-Type: application/json" \
+      -d '{"email":"test@example.com","password":"Password123!","name":"Test User"}'
+
+  Via Nginx (development):
+    curl http://localhost/api/url/health
+
+  Direct to Express:
+    curl http://localhost:5000/api/url/health
+
+  Frontend:
+    Open http://localhost:5173 in a browser for development.
+    Open https://localhost for production (accept self-signed cert warning).
+
+
+================================================================================
+  6. REDIS RATE LIMITER & PROXY IPs
+================================================================================
+
+  The rate limiter (src/middleware/redisRateLimiter.ts) uses req.ip.
+  With trust proxy enabled (app.set("trust proxy", 1) in src/app.ts),
+  req.ip reads the X-Forwarded-For header set by Nginx.
+
+  To verify the rate limiter is using the correct client IP:
+
+    1. Check Nginx logs to confirm X-Real-IP / X-Forwarded-For are set:
+       docker compose logs nginx
+
+    2. Check Express logs for the client IP (e.g., via a test endpoint):
+       Add a temporary route that returns req.ip and req.headers["x-forwarded-for"].
+
+    3. Default rate limits (from src/utils/constants.ts):
+       RATE_LIMIT_WINDOW = 60000 (60 seconds)
+       MAX_REQUESTS = 10 (10 requests per window)
+
+  To adjust limits, change the values in src/utils/constants.ts and rebuild.
+
+
+================================================================================
+  7. SETTING UP REAL SSL CERTIFICATES
+================================================================================
+
+  Option A - Let's Encrypt (Certbot):
+
+    1. Ensure your domain (e.g., snaplink.yourdomain.com) points to your server's IP.
+    2. Install certbot:   apt-get install certbot   (or:  brew install certbot)
+    3. Obtain certificates:
+         sudo certbot certonly --standalone -d snaplink.yourdomain.com
+    4. Copy to nginx/ssl/:
+         sudo cp /etc/letsencrypt/live/snaplink.yourdomain.com/fullchain.pem nginx/ssl/snaplink.crt
+         sudo cp /etc/letsencrypt/live/snaplink.yourdomain.com/privkey.pem nginx/ssl/snaplink.key
+    5. Restart:   docker compose restart nginx
+    6. Set up auto-renewal (certbot renew via cron).
+
+  Option B - Self-signed (for internal/dev use only):
+
+    See section 4a above. Self-signed certs will show a browser security warning.
+
+  After updating certs, update nginx/nginx.conf:
+    - Update server_name with your actual domain
+    - Update ssl_protocols / ssl_ciphers if needed
+
+
+================================================================================
+  8. BUILDING FOR PRODUCTION (WITHOUT DOCKER)
+================================================================================
+
+  Backend:
+    cd url-shortener-api
+    npm run build          # Compiles TypeScript to dist/
+    npm start              # Runs the compiled JS from dist/server.js
+
+  Frontend:
+    cd url-shortner-frontend
+    npm run build          # Produces optimized bundle in dist/
+    npm run preview        # Preview the production build locally
+
+
+================================================================================
+  9. PROJECT STRUCTURE
+================================================================================
+
+  Url-Shortner/
+  ├── docker-compose.yml           Production Docker Compose
+  ├── docker-compose.dev.yml       Development Docker Compose
+  ├── guide.txt                    This file
+  ├── nginx/
+  │   ├── nginx.conf               Production Nginx config (HTTPS + load balancing)
+  │   ├── nginx.dev.conf           Development Nginx config (HTTP)
+  │   └── ssl/
+  │       ├── snaplink.crt         SSL certificate
+  │       └── snaplink.key         SSL private key
+  ├── url-shortener-api/           Express + TypeScript backend
+  │   ├── Dockerfile               Multi-stage production build
+  │   ├── .env                     Local development env vars
+  │   ├── .env.docker              Production Docker env vars
+  │   ├── tsconfig.json            Dev TypeScript config
+  │   ├── tsconfig.build.json      Production build config
+  │   └── src/
+  │       ├── app.ts               Express app setup
+  │       ├── server.ts            Server entry point
+  │       ├── controllers/         Route handlers
+  │       ├── routes/              Route definitions
+  │       ├── models/              Mongoose schemas
+  │       ├── service/             Business logic
+  │       ├── middleware/          Auth, rate limiting
+  │       ├── validations/        Zod schemas
+  │       ├── cache/              Redis client & caching
+  │       ├── config/             DB connection
+  │       ├── docs/               Swagger setup
+  │       ├── types/              TypeScript types
+  │       └── utils/              Helpers & constants
+  └── url-shortner-frontend/       React + Vite frontend
+      ├── .env                     Frontend env vars
+      └── src/
+          ├── main.tsx             Entry point (ClerkProvider + QueryClient)
+          ├── App.tsx              Auth-gated routing
+          ├── api/                 Axios instance & API modules
+          ├── components/          Reusable UI components
+          ├── dashboard/           Dashboard/landing pages
+          ├── hooks/               React Query hooks
+          └── pages/               Page components

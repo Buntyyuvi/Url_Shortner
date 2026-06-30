@@ -1,5 +1,5 @@
 import type { Request, Response, NextFunction } from "express";
-import { RATE_LIMIT_WINDOW , MAX_REQUESTS } from "../utils/constants.ts";
+import { RATE_LIMIT_WINDOW , MAX_REQUESTS } from "../utils/constants.js";
 
 
 interface RequestInfo {

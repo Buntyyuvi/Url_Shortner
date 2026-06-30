@@ -1,9 +1,9 @@
 
-import { generateShortCode } from "../utils/generateShortCode.ts"
-import { Url } from "../models/Url.ts";
-import type { RedirectResponse } from "../types/url.types.ts";
-import { AppError } from "../utils/AppError.ts";
-import { getCachedUrl, setCacheUrl } from "../cache/urlCache.ts";
+import { generateShortCode } from "../utils/generateShortCode.js"
+import { Url } from "../models/Url.js";
+import type { RedirectResponse } from "../types/url.types.js";
+import { AppError } from "../utils/AppError.js";
+import { getCachedUrl, setCacheUrl } from "../cache/urlCache.js";
 
 
 

@@ -1,7 +1,7 @@
 import dotenv from "dotenv";
-import app from "./app.ts";
-import { connectDB } from "./config/db.ts";
-import { connectRedis } from "./cache/redis.ts";
+import app from "./app.js";
+import { connectDB } from "./config/db.js";
+import { connectRedis } from "./cache/redis.js";
 
 dotenv.config();
 

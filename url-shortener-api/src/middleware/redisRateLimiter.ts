@@ -1,6 +1,6 @@
 import type { Request, Response, NextFunction } from "express";
-import { redisClient } from "../cache/redis.ts";
-import { MAX_REQUESTS, RATE_LIMIT_WINDOW } from "../utils/constants.ts";
+import { redisClient } from "../cache/redis.js";
+import { MAX_REQUESTS, RATE_LIMIT_WINDOW } from "../utils/constants.js";
 import { success } from "zod";
 
 

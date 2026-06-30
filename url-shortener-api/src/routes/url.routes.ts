@@ -1,6 +1,6 @@
 import { Router } from "express";
-import { urlcontroller, redirectToOriginalUrl, getStats, getAllController, updateUrlController, deleteUrlController } from "../controllers/url.controller.ts";
-import { redisRateLimiter } from "../middleware/redisRateLimiter.ts";
+import { urlcontroller, redirectToOriginalUrl, getStats, getAllController, updateUrlController, deleteUrlController } from "../controllers/url.controller.js";
+import { redisRateLimiter } from "../middleware/redisRateLimiter.js";
 
 
 const router = Router();
@@ -68,6 +68,9 @@ router.get("/stats/:shortCode", getStats);
 
 router.get("/allUrl", getAllController);
 
+router.get("/health", (_req, res) => {
+    res.json({ success: true, message: "SnapLink API is running" });
+});
 
 /**
  * @swagger

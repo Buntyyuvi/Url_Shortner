@@ -1,7 +1,7 @@
 import type { Request, Response } from "express";
 import jwt from "jsonwebtoken";
-import { User } from "../models/User.ts";
-import { signupSchema, signinSchema } from "../validations/user.validation.ts";
+import { User } from "../models/User.js";
+import { signupSchema, signinSchema } from "../validations/user.validation.js";
 
 const CLERK_JWT_PUBLIC_KEY = process.env.CLERK_JWT_PUBLIC_KEY || "";
 
